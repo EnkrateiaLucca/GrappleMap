@@ -1,0 +1,30 @@
+name: validate-db
+
+# Runs the structural validator on GrappleMap.txt for every push and pull
+# request that touches the database, the validator itself, or this workflow.
+# It needs no build and no dependencies, so it finishes in seconds and gives
+# contributors immediate feedback on malformed records.
+
+on:
+  push:
+    paths:
+      - "GrappleMap.txt"
+      - "scripts/validate-db.py"
+      - ".github/workflows/validate-db.yml"
+  pull_request:
+    paths:
+      - "GrappleMap.txt"
+      - "scripts/validate-db.py"
+      - ".github/workflows/validate-db.yml"
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Validate GrappleMap.txt
+        run: python3 scripts/validate-db.py
