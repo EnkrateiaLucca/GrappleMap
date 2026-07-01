@@ -301,8 +301,6 @@ function node_is_selected(node)
 	return true;
 }
 
-// todo: encode substrs in query string
-
 function any_has_substr(a, s)
 {
 	for (var i = 0; i != a.length; ++i)
@@ -477,19 +475,24 @@ function update_tag_list()
 
 function query_string_for_selection()
 {
-	if (selected_tags.length == 0) return "";
-
-	var s = "?";
+	var parts = [];
 
 	for (var i = 0; i != selected_tags.length; ++i)
 	{
 		var t = selected_tags[i];
-		if (i != 0) s += ',';
-		if (!t[1]) s += '-';
-		s += t[0];
+		parts.push((t[1] ? '' : '-') + t[0]);
 	}
 
-	return s;
+	// Substrings are encoded with a '~' marker (tags are [a-z0-9_], so they
+	// never start with '~') and percent-encoded, so that substring searches
+	// are shareable and survive a page reload.
+	for (var i = 0; i != substrs.length; ++i)
+		if (substrs[i] != '')
+			parts.push('~' + encodeURIComponent(substrs[i]));
+
+	if (parts.length == 0) return "";
+
+	return "?" + parts.join(',');
 }
 
 function refinements(b)
@@ -796,12 +799,22 @@ function emscripten_loaded()
 	{
 		var arg = s.substr(qmark + 1);
 
+		var restored_substrs = [];
+
 		arg.split(",").forEach(function(a){
-				if (a[0] == "-")
+				if (a[0] == "~")
+					restored_substrs.push(decodeURIComponent(a.substr(1)).toLowerCase());
+				else if (a[0] == "-")
 					selected_tags.push([a.substr(1), false]);
-				else
+				else if (a != "")
 					selected_tags.push([a, true]);
 			});
+
+		if (restored_substrs.length != 0)
+		{
+			substrs = restored_substrs;
+			document.getElementById('substrs_box').value = restored_substrs.join(' ');
+		}
 	}
 
 	paged_positions = add_paged_elems(document.getElementById('position_pics'), 9);
