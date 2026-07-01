@@ -72,6 +72,12 @@ function add_markers(svg)
 
 function get_id(x) { return x.id; }
 
+function prefers_reduced_motion()
+{
+	return window.matchMedia
+		&& window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
 function tick_graph(svg)
 {
 	svg.select("#links").selectAll(".link")
@@ -612,6 +618,7 @@ function update_position_pics()
 			img.height = 240;
 			img.src = image_url + "/p" + n + vc + "320x240.png";
 			img.setAttribute('title', position_image_title(db.nodes[n]));
+			img.setAttribute('alt', position_image_title(db.nodes[n]));
 			link.appendChild(img);
 
 			target.appendChild(link);
@@ -628,11 +635,16 @@ function update_transition_pics()
 			link.href = "composer/index.html?" + e; // todo: preserve view
 
 			var vid = document.createElement("video");
-			vid.autoplay = true;
+			// Respect the user's reduced-motion preference: don't autoplay the
+			// looping preview for people who have asked for less motion.
+			vid.autoplay = !prefers_reduced_motion();
 			vid.loop = true;
+			vid.muted = true;
+			vid.setAttribute('playsinline', '');
 			vid.width = 200;
 			vid.height = 150;
 			vid.setAttribute('title', transition_image_title(db.transitions[e]));
+			vid.setAttribute('aria-label', transition_image_title(db.transitions[e]));
 
 			var vidsrc = document.createElement("source");
 			vidsrc.src = image_url + "/t" + e + "200x150" + view_code(view) + ".mp4";
